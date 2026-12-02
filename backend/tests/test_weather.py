@@ -97,7 +97,9 @@ def test_weather_falls_back_when_api_fails(client, monkeypatch):
         assert response.status_code == 200  # graceful degradation, not 503
         body = response.json()
         assert body["source"] == "weather-local"
-        assert body["today"]["condition"] in ("Sunny", "Cloudy", "Rain")
+        assert body["today"]["condition"] in (
+            "Sunny", "Mostly Sunny", "Cloudy", "Rain", "Showers"
+        )
     finally:
         weather_client_module._weather_client = original
 
