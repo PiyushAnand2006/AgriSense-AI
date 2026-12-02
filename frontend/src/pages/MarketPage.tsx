@@ -109,7 +109,7 @@ export default function MarketPage() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : !prices || prices.length === 0 ? (
-        <EmptyState description={t("marketplace.empty")} />
+        <EmptyState title={t(page > 1 ? "market.noMorePrices" : debouncedSearch || stateFilter ? "market.noMatches" : "market.noPrices")} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-separate border-spacing-y-2 text-sm">
@@ -162,11 +162,18 @@ export default function MarketPage() {
       )}
 
       {/* Pagination */}
-      {prices && prices.length === 12 && (
-        <nav aria-label="Pagination" className="flex justify-center">
-          <button type="button" className="btn-secondary" onClick={() => setPage((p) => p + 1)}>
-            {t("common.next")} →
-          </button>
+      {!loading && !error && prices && (page > 1 || prices.length === 12) && (
+        <nav aria-label="Pagination" className="flex justify-center gap-3">
+          {page > 1 && (
+            <button type="button" className="btn-secondary" onClick={() => setPage((p) => p - 1)}>
+              ← {t("common.previous")}
+            </button>
+          )}
+          {prices.length === 12 && (
+            <button type="button" className="btn-secondary" onClick={() => setPage((p) => p + 1)}>
+              {t("common.next")} →
+            </button>
+          )}
         </nav>
       )}
 

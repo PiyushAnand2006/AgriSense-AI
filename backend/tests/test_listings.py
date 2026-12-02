@@ -68,17 +68,11 @@ def test_assistant_chat_flow(client, auth):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["conversationId"]
-    assert "₹" in body["reply"]["content"] or "Demo" in body["reply"]["content"]
-
+    assert body["conversationId"] is None
+    assert "₹" in body["reply"]["content"]
+    assert body["status"] == "APP_ASSISTANT"
     conversations = client.get("/api/v1/assistant/conversations", headers=auth["headers"]).json()
-    assert any(c["id"] == body["conversationId"] for c in conversations)
-
-    detail = client.get(f"/api/v1/assistant/conversations/{body['conversationId']}", headers=auth["headers"])
-    assert detail.status_code == 200
-    messages = detail.json()["messages"]
-    assert len(messages) >= 2
-    assert messages[0]["role"] == "user"
+    assert conversations == []
 
 
 def test_dashboard_summary(client, auth):

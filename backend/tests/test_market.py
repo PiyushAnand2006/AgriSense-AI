@@ -3,6 +3,25 @@
 API = "/api/v1/market"
 
 
+def test_board_survives_calendar_rollover(client, monkeypatch):
+    from datetime import date, timedelta
+    from app.services import market_service
+
+    params = {"cropId": "wheat", "marketId": "delhi-azadpur"}
+    before = client.get(f"{API}/prices", params=params).json()
+    assert len(before) == 1
+
+    class LaterDate(date):
+        @classmethod
+        def today(cls):
+            return date.today() + timedelta(days=40)
+
+    monkeypatch.setattr(market_service, "date", LaterDate)
+    assert client.get(f"{API}/prices", params=params).json() == before
+    history = client.get(f"{API}/prices/wheat", params={"marketId": params["marketId"]}).json()
+    assert history["history"][-1]["date"] == before[0]["lastUpdated"]
+
+
 def test_markets_catalog(client):
     markets = client.get(f"{API}/markets").json()
     assert len(markets) >= 25

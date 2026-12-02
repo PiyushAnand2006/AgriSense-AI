@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { assistantService } from "@/services/assistantService";
@@ -17,12 +18,11 @@ interface Position {
 }
 
 export default function FloatingAssistant() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { showToast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [assistantStatus, setAssistantStatus] = useState<string | null>(null);
@@ -143,12 +143,11 @@ export default function FloatingAssistant() {
       content: message,
       createdAt: null,
     };
-    setMessages((current) => [...current, optimisticUser]);
+    setMessages([optimisticUser]);
     try {
-      const result = await assistantService.chat(message, conversationId ?? undefined);
-      setConversationId(result.data.conversationId);
+      const result = await assistantService.chat(message, language);
       setAssistantStatus(result.data.status);
-      setMessages((current) => [...current, result.data.reply]);
+      setMessages([optimisticUser, result.data.reply]);
     } catch (err) {
       setMessages((current) => current.filter((m) => m.id !== optimisticUser.id));
       setInput(message);
@@ -228,14 +227,14 @@ export default function FloatingAssistant() {
                 </p>
                 <div className="flex items-center gap-1.5 text-[10px] text-primary-100">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Online · Agro Intelligence</span>
+                  <span>{t("assistant.appData")}</span>
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-1">
               {assistantStatus && (
                 <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
-                  {assistantStatus === "EXTERNAL_API" ? "🌐 Live" : "📋 Rules"}
+                  {t("assistant.appData")}
                 </span>
               )}
               <button
@@ -265,7 +264,7 @@ export default function FloatingAssistant() {
                     {t("assistant.suggested")}
                   </p>
                   <p className="mt-0.5 text-[11px] text-soil-500 dark:text-soil-400">
-                    Ask any agricultural, market, crop health, or fertilizer question:
+                    {t("assistant.placeholder")}
                   </p>
                 </div>
                 <div className="flex flex-col gap-1.5 w-full max-w-[280px]">
@@ -295,6 +294,11 @@ export default function FloatingAssistant() {
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{message.content}</p>
+                    {message.actions?.map((action) => (
+                      <Link key={action.path} to={action.path} className="mt-2 inline-block font-semibold text-primary-700 underline dark:text-primary-300">
+                        {action.label}
+                      </Link>
+                    ))}
                     {message.createdAt && (
                       <p
                         className={`mt-1 text-[9px] ${
@@ -312,7 +316,7 @@ export default function FloatingAssistant() {
               <div className="flex justify-start">
                 <div className="flex items-center gap-2 rounded-2xl bg-soil-100 px-3.5 py-2 dark:bg-soil-800">
                   <Spinner className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400" />
-                  <span className="text-[11px] text-soil-500 dark:text-soil-400">Thinking…</span>
+                  <span className="text-[11px] text-soil-500 dark:text-soil-400">{t("assistant.loading")}</span>
                 </div>
               </div>
             )}
@@ -329,6 +333,7 @@ export default function FloatingAssistant() {
                 id="floating-assistant-input"
                 className="input !py-2 !text-xs"
                 placeholder={t("assistant.placeholder")}
+          maxLength={2000}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 disabled={sending}

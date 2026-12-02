@@ -2,10 +2,10 @@ import { apiClient } from "./apiClient";
 import type { AssistantChatResponse, Conversation } from "@/types/api";
 
 export const assistantService = {
-  chat(message: string, conversationId?: string) {
+  chat(message: string, language: "en" | "hi" = "en") {
     return apiClient.post<AssistantChatResponse>("/assistant/chat", {
       message,
-      conversationId,
+      language,
     });
   },
   conversations() {

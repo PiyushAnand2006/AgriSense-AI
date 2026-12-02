@@ -75,7 +75,7 @@ The backend acts as the central API orchestration layer, owning the database (Po
 | **🌦️ Live Weather & Geocoding Search** | Real-time weather via Open-Meteo (ECMWF/GFS models), interactive city search bar with autocomplete, GPS one-click location detection, and agricultural risk alerts for spraying/irrigation. |
 | **🩺 Crop Health & Field Scouting** | Agronomic knowledge base cataloging symptoms, biological alternatives, and prevention protocols for all 22 crops. Includes field scouting observation logging with severity tags and photos. |
 | **🛒 Farmer Marketplace** | Community trade board enabling direct farmer-to-buyer listings with produce quality grades, asking prices, unit metrics, and location search. |
-| **💬 Bilingual Farmer Assistant** | Chat interface backed by an agricultural knowledge engine and LLM fallback to answer agronomic queries in plain English and Hindi. |
+| **💬 Bilingual Farmer Assistant** | Stateless assistant for app guidance and recorded crop data, with English and Hindi question matching and no external provider calls. Detailed catalog guidance is available in English. |
 | **📊 Unified Dashboard** | Aggregated dashboard combining seasonal crop calendars, market price tickers, live weather cards, and field alerts with graceful degradation. |
 | **🌐 Complete Bilingual Localization** | First-class, zero-dependency bilingual localization supporting both **English** and **Hindi (हिंदी)** across every screen, badge, modal, and alert. |
 

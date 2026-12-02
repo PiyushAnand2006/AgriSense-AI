@@ -3,7 +3,7 @@
 Applied to (limits are requests/minute/IP and are documented in docs/api.md):
 
 * ``/api/v1/auth``        — registration/login brute-force protection
-* ``/api/v1/assistant``   — each chat may hit an external/LLM API
+* ``/api/v1/assistant``   — bound database work for app questions
 * ``/api/v1/uploads``     — file uploads are expensive
 """
 

@@ -413,16 +413,17 @@ export interface NotificationList {
 }
 
 export interface AssistantMessage {
-  id: number;
+  id?: number | null;
+  actions?: { path: string; label: string }[];
   role: "user" | "assistant";
   content: string;
   createdAt?: string | null;
 }
 
 export interface AssistantChatResponse {
-  conversationId: string;
+  conversationId: string | null;
   reply: AssistantMessage;
-  status: string; // "RULE_BASED" | "EXTERNAL_API"
+  status: string; // "APP_ASSISTANT"
 }
 
 export interface Conversation {

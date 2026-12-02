@@ -10,7 +10,7 @@ directly.
 |---|---|---|---|
 | Weather | `weather_client.py` | `WEATHER_API_URL`, `WEATHER_API_KEY` | Local deterministic seasonal data (`source: "weather-local"`) |
 | Mandi prices | `mandi_client.py` | `MANDI_API_URL`, `MANDI_API_KEY` | Seeded database prices (`source: "mandi-db"`) |
-| Assistant | `assistant_client.py` | `ASSISTANT_API_URL`, `ASSISTANT_API_KEY` | Built-in rule-based assistant (`status: "RULE_BASED"`) |
+| Assistant | Built-in app handlers | No provider settings required | Stateless answers (`status: "APP_ASSISTANT"`) |
 
 ## Weather — Open-Meteo (default, no key required)
 
@@ -58,20 +58,19 @@ To point at another Open-Meteo-compatible provider, set `WEATHER_API_URL`
 When `MANDI_API_URL` is empty, market endpoints serve the seeded database and
 label every response `source: "mandi-db"`.
 
-## Assistant — external conversational API (optional)
+## Assistant
 
-- Endpoint: `POST {ASSISTANT_API_URL}/chat` with
-  `{message, system, history[]}` (history capped to 8 turns).
-- Reply extraction accepts `reply` / `response` / `answer` / `text` /
-  `message` or an OpenAI-style `choices[0].message.content`.
-- The API key stays backend-only (Bearer header) and is never exposed to the
-  frontend. On failure the service falls back to the rule-based assistant and
-  reports `status: "RULE_BASED"`.
+`POST /api/v1/assistant/chat` accepts `message` and optional `language` (`en` or `hi`).
+It returns a reply with optional internal page actions and `status: "APP_ASSISTANT"`.
+Questions read app catalogs and the authenticated farmer's data. They create no
+conversation or message records and make no external provider requests.
+Legacy assistant provider settings are ignored. `conversationId` returns null.
+Existing conversation read endpoints remain available for previously saved data.
 
 ## Testing
 
 Automated tests never call real third-party services. The clients expose
 module-level singletons with reset seams
-(`reset_weather_client`, `reset_mandi_client`, `reset_assistant_client`)
+(`reset_weather_client`, `reset_mandi_client`)
 and the test suite injects mocks (see `tests/test_weather.py`,
 `tests/test_external_errors.py`).

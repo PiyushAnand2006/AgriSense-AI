@@ -1,4 +1,4 @@
-"""Farmer assistant endpoints (rule-based or external API, both backend-owned)."""
+"""Stateless app answers and read-only access to legacy conversations."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -13,27 +13,18 @@ from app.schemas.assistant import (
     AssistantConversationOut,
     AssistantMessageOut,
 )
-from app.services.assistant_service import chat as assistant_chat
+from app.services.assistant_service import answer
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
 @router.post("/chat", response_model=AssistantChatResponse)
-async def chat(
+def chat(
     payload: AssistantChatRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    conversation_id, assistant_status, reply = await assistant_chat(
-        db, current_user, payload.message.strip(), payload.conversation_id
-    )
-    return AssistantChatResponse(
-        conversation_id=conversation_id,
-        reply=AssistantMessageOut(
-            id=reply.id, role=reply.role, content=reply.content, created_at=reply.created_at
-        ),
-        status=assistant_status,
-    )
+    return answer(db, current_user, payload.message, payload.language)
 
 
 @router.get("/conversations", response_model=list[AssistantConversationOut])

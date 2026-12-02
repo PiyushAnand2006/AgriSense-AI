@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { assistantService } from "@/services/assistantService";
@@ -10,10 +11,9 @@ import { formatDateTime } from "@/utils/format";
 const SUGGESTED_KEYS = ["q1", "q2", "q3", "q4", "q5"] as const;
 
 export default function AssistantPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { showToast } = useToast();
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [assistantStatus, setAssistantStatus] = useState<string | null>(null);
@@ -29,12 +29,11 @@ export default function AssistantPage() {
     setSending(true);
     setInput("");
     const optimisticUser: AssistantMessage = { id: Date.now(), role: "user", content: message, createdAt: null };
-    setMessages((current) => [...current, optimisticUser]);
+    setMessages([optimisticUser]);
     try {
-      const result = await assistantService.chat(message, conversationId ?? undefined);
-      setConversationId(result.data.conversationId);
+      const result = await assistantService.chat(message, language);
       setAssistantStatus(result.data.status);
-      setMessages((current) => [...current, result.data.reply]);
+      setMessages([optimisticUser, result.data.reply]);
     } catch (err) {
       // Revert optimistic message on failure.
       setMessages((current) => current.filter((m) => m.id !== optimisticUser.id));
@@ -56,7 +55,7 @@ export default function AssistantPage() {
         <h1 className="font-display text-2xl font-extrabold">{t("assistant.title")}</h1>
         {assistantStatus && (
           <span className="chip bg-soil-100 text-soil-600 dark:bg-soil-800 dark:text-soil-300">
-            {assistantStatus === "EXTERNAL_API" ? "🌐 API" : "📋 RULES"}
+            {t("assistant.appData")}
           </span>
         )}
       </div>
@@ -99,6 +98,11 @@ export default function AssistantPage() {
                 }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
+                    {message.actions?.map((action) => (
+                      <Link key={action.path} to={action.path} className="mt-2 inline-block font-semibold text-primary-700 underline dark:text-primary-300">
+                        {action.label}
+                      </Link>
+                    ))}
                 {message.createdAt && (
                   <p className={`mt-1 text-[10px] ${message.role === "user" ? "text-white/70" : "text-soil-500 dark:text-soil-400"}`}>
                     {formatDateTime(message.createdAt)}
@@ -127,6 +131,7 @@ export default function AssistantPage() {
           id="assistant-input"
           className="input flex-1"
           placeholder={t("assistant.placeholder")}
+          maxLength={2000}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           disabled={sending}

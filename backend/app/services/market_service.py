@@ -15,7 +15,7 @@ minPrice, maxPrice, modalPrice, unit, source) regardless of the origin.
 import logging
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.cache import MARKET_METADATA_TTL, cache_key, get_cache
@@ -72,7 +72,6 @@ def resolve_market(db: Session, market_id: str | None) -> Market:
 
 
 def get_history(db: Session, crop_id: str, market_id: str, days: int = 90) -> list[MarketPrice]:
-    start = date.toordinal(date.today()) - days + 1
     stmt = (
         select(MarketPrice)
         .where(
@@ -83,9 +82,10 @@ def get_history(db: Session, crop_id: str, market_id: str, days: int = 90) -> li
         .limit(days)
     )
     rows = list(db.scalars(stmt))
-    rows.reverse()
-    # Keep only rows within the window (seeded data always ends today).
-    return [r for r in rows if r.price_date.toordinal() >= start]
+    if not rows:
+        return []
+    start = rows[0].price_date - timedelta(days=days - 1)
+    return [row for row in reversed(rows) if row.price_date >= start]
 
 
 # Daily in-process cache for the bulk history fetch — same criteria as
@@ -94,13 +94,25 @@ def get_history(db: Session, crop_id: str, market_id: str, days: int = 90) -> li
 _history_bulk_cache: dict[tuple[str, int], dict[tuple[str, str], list[MarketPrice]]] = {}
 
 
+def _latest_dates():
+    return select(
+        MarketPrice.crop_id, MarketPrice.market_id, func.max(MarketPrice.price_date).label("last_date")
+    ).group_by(MarketPrice.crop_id, MarketPrice.market_id).subquery()
+
+
 def _compute_history_bulk(db: Session, days: int) -> dict[tuple[str, str], list[MarketPrice]]:
     """Trailing `days` of prices for every crop x market combo, one indexed
     range query (uq_price_per_day leads with crop_id, market_id), grouped
     oldest-first per combo — same ordering contract as get_history()."""
-    start = date.today() - timedelta(days=days - 1)
+    latest = _latest_dates()
+    # SQLite stores ISO dates as text. PostgreSQL supports date minus integer.
+    if db.get_bind().dialect.name == "sqlite":
+        start = func.date(latest.c.last_date, f"-{days - 1} days")
+    else:
+        start = latest.c.last_date - (days - 1)
     stmt = (
         select(MarketPrice)
+        .join(latest, (MarketPrice.crop_id == latest.c.crop_id) & (MarketPrice.market_id == latest.c.market_id))
         .where(MarketPrice.price_date >= start)
         .order_by(MarketPrice.crop_id, MarketPrice.market_id, MarketPrice.price_date)
     )
@@ -139,33 +151,24 @@ def get_current_price(db: Session, crop_id: str, market_id: str) -> MarketPrice 
 
 # --- Latest price per crop x market (daily in-process cache) ---------------------
 
-# latest_per_combo() scans the whole market_prices table and de-duplicates it
-# in Python, but its result is identical for every user and only changes when
-# the daily seed rolls prices over (calendar date) or the process restarts, so
-# the result is cached in-process, keyed by calendar date. Never cache
-# user-specific data here. Detached ORM instances are fine to hand out because
-# callers only read loaded column attributes.
+# Prices are shared reference data, seeded on startup and cached per day.
 _latest_combo_cache: dict[str, list[tuple[MarketPrice, Crop, Market]]] = {}
 
 
 def _compute_latest_per_combo(db: Session) -> list[tuple[MarketPrice, Crop, Market]]:
-    """Newest price row for every crop x market combo.
-
-    Derived from today's rows via the bulk range query (the seed guarantees
-    every combo has a row for the current date after boot), so instead of a
-    whole-table scan + Python de-duplication we pay one single-day indexed
-    query plus two tiny catalog lookups.
-    """
-    today_rows = _compute_history_bulk(db, days=1)
-    crops = {crop.id: crop for crop in db.scalars(select(Crop))}
-    markets = {market.id: market for market in db.scalars(select(Market))}
-    results: list[tuple[MarketPrice, Crop, Market]] = []
-    for (crop_id, market_id), rows in today_rows.items():
-        crop = crops.get(crop_id)
-        market = markets.get(market_id)
-        if rows and crop is not None and market is not None:
-            results.append((rows[-1], crop, market))
-    return results
+    """Newest recorded price for each pair, even across days without a seed."""
+    latest = _latest_dates()
+    stmt = (
+        select(MarketPrice, Crop, Market)
+        .select_from(MarketPrice)
+        .join(latest, (MarketPrice.crop_id == latest.c.crop_id)
+              & (MarketPrice.market_id == latest.c.market_id)
+              & (MarketPrice.price_date == latest.c.last_date))
+        .join(Crop, Crop.id == MarketPrice.crop_id)
+        .join(Market, Market.id == MarketPrice.market_id)
+        .order_by(MarketPrice.crop_id, MarketPrice.market_id)
+    )
+    return [(price, crop, market) for price, crop, market in db.execute(stmt)]
 
 
 def latest_per_combo(db: Session) -> list[tuple[MarketPrice, Crop, Market]]:

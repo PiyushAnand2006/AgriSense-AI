@@ -52,8 +52,7 @@ class Settings(BaseSettings):
     mandi_api_url: str = ""
     mandi_api_key: str = ""
 
-    # External conversational API for the farmer assistant. When empty the
-    # built-in rule-based assistant answers.
+    # Legacy settings accepted for deployment compatibility; chat ignores them.
     assistant_api_url: str = ""
     assistant_api_key: str = ""
 
@@ -96,7 +95,7 @@ class Settings(BaseSettings):
 
     @property
     def assistant_integration_active(self) -> bool:
-        return bool(self.assistant_api_url)
+        return False
 
 
 @lru_cache

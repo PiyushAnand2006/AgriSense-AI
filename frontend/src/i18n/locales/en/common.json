@@ -244,6 +244,9 @@
   "market": {
     "title": "Market Intelligence",
     "priceBoard": "Price board",
+    "noPrices": "No market prices available",
+    "noMorePrices": "You’ve reached the end of the price board",
+    "noMatches": "No market prices match your filters",
     "history": "Price history",
     "trends": "Trends",
     "trend7": "7-day",
@@ -307,14 +310,16 @@
     "sold": "Mark sold"
   },
   "assistant": {
+    "loading": "Finding an answer…",
+    "appData": "AgriSense guide",
     "title": "Farming Assistant",
     "placeholder": "Ask about crops, prices, weather…",
     "send": "Send",
     "suggested": "Suggested questions",
     "q1": "What diseases affect wheat?",
-    "q2": "When should I sell my crop?",
-    "q3": "What is the current market trend?",
-    "q4": "What precautions should I take?",
+    "q2": "How do I use Sell / Hold?",
+    "q3": "What is the wheat market trend?",
+    "q4": "Which of my crops are active?",
     "q5": "What crops are suitable for Rabi?",
     "note": "Educational support — not expert advice."
   },
