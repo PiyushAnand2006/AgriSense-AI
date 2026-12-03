@@ -143,11 +143,11 @@ export default function FloatingAssistant() {
       content: message,
       createdAt: null,
     };
-    setMessages([optimisticUser]);
+    setMessages((current) => [...current, optimisticUser]);
     try {
       const result = await assistantService.chat(message, language);
       setAssistantStatus(result.data.status);
-      setMessages([optimisticUser, result.data.reply]);
+      setMessages((current) => [...current, { ...result.data.reply, id: optimisticUser.id }]);
     } catch (err) {
       setMessages((current) => current.filter((m) => m.id !== optimisticUser.id));
       setInput(message);

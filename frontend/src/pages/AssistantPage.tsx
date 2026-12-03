@@ -29,11 +29,11 @@ export default function AssistantPage() {
     setSending(true);
     setInput("");
     const optimisticUser: AssistantMessage = { id: Date.now(), role: "user", content: message, createdAt: null };
-    setMessages([optimisticUser]);
+    setMessages((current) => [...current, optimisticUser]);
     try {
       const result = await assistantService.chat(message, language);
       setAssistantStatus(result.data.status);
-      setMessages([optimisticUser, result.data.reply]);
+      setMessages((current) => [...current, { ...result.data.reply, id: optimisticUser.id }]);
     } catch (err) {
       // Revert optimistic message on failure.
       setMessages((current) => current.filter((m) => m.id !== optimisticUser.id));
